@@ -28,6 +28,26 @@ jobs:
         run: |
           python3 -m pip install --user --upgrade buildozer cython
 
+      - name: Fix Android Build Tools selection
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import buildozer.targets.android as android
+
+          p = Path(android.__file__)
+          s = p.read_text()
+
+          old = "            build_tools_versions.append(parse(version))"
+          new = """            parsed_version = parse(version)
+                      if parsed_version.is_prerelease:
+                          continue
+                      build_tools_versions.append(parsed_version)"""
+
+          assert old in s, "Не удалось найти нужный участок Buildozer"
+          p.write_text(s.replace(old, new, 1))
+          print("Buildozer исправлен!")
+          PY
+
       - name: Build APK
         run: |
           export PATH="$HOME/.local/bin:$PATH"
